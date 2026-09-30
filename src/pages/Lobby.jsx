@@ -1,10 +1,64 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { useLobby } from '@/hooks/useLobby';
+import { ConnectionBadge } from '@/components/ui/ConnectionBadge';
+import { OnlineUsersList } from '@/components/ui/OnlineUsersList';
+import { InvitationModal } from '@/components/ui/InvitationModal';
+import { Button } from '@/components/ui/Button';
 
 export const Lobby = () => {
+  const { user, logout } = useAuth();
+  const {
+    onlineUsers,
+    invitationsReceived,
+    sendInvite,
+    acceptInvite,
+    declineInvite,
+    errorToast,
+    setErrorToast
+  } = useLobby();
+
+  // Ocultar toast de error automáticamente después de 3 segundos
+  useEffect(() => {
+    if (errorToast) {
+      const timer = setTimeout(() => setErrorToast(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [errorToast, setErrorToast]);
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-slate-900 text-white">
-      <h1 className="text-3xl font-bold mb-4">Game Lobby</h1>
-      <p className="text-slate-400">Not implemented</p>
+    <div className="min-h-screen bg-slate-900 text-white flex flex-col p-8">
+      {/* Header */}
+      <header className="flex justify-between items-center mb-8 bg-slate-800 p-4 rounded-lg shadow border border-slate-700">
+        <div>
+          <h1 className="text-2xl font-bold">Lobby</h1>
+          <p className="text-slate-400">Bienvenido, {user?.username}</p>
+        </div>
+        <div className="flex items-center space-x-4">
+          <ConnectionBadge />
+          <Button variant="danger" onClick={logout}>Cerrar Sesión</Button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-4xl mx-auto w-full">
+        <h2 className="text-xl font-bold mb-4">Jugadores en línea</h2>
+        <OnlineUsersList users={onlineUsers} onInvite={sendInvite} />
+      </main>
+
+      {/* Toast de error */}
+      {errorToast && (
+        <div className="fixed bottom-4 right-4 bg-red-600 text-white px-4 py-2 rounded shadow-lg animate-bounce">
+          {errorToast}
+        </div>
+      )}
+
+      {/* Modal de Invitación (muestra solo la primera invitación pendiente) */}
+      <InvitationModal 
+        invitation={invitationsReceived[0]} 
+        onAccept={acceptInvite} 
+        onDecline={declineInvite} 
+      />
     </div>
   );
 };
