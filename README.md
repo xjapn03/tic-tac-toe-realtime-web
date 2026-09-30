@@ -210,4 +210,85 @@ stateDiagram-v2
     unauthorized --> [*]: Limpia token y fuerza logout
 ```
 
-<!-- END_COMMIT_2 -->
+## Contrato de Eventos
+
+> **Nota Crítica:** El archivo `src/constants/events.js` es una **copia exacta** del contrato definido en el backend. No debe divergir.
+> Consulta la [documentación de API del Backend](../redes2-capstone-backend/docs/API.md) y [WebSockets](../redes2-capstone-backend/docs/EVENTS.md) para más detalles.
+
+| Evento (Cliente → Servidor) | Payload | Descripción |
+| :--- | :--- | :--- |
+| `lobby:invite` | `{ toUserId }` | Envía una invitación. |
+| `lobby:invite:accept` | `{ inviteId }` | Acepta una invitación pendiente. |
+| `lobby:invite:decline` | `{ inviteId }` | Rechaza una invitación. |
+| `game:move` | `{ gameId, position }` | *(PENDIENTE)* Envía una jugada. |
+| `game:leave` | `{ gameId }` | *(PENDIENTE)* Abandona la partida. |
+
+| Evento (Servidor → Cliente) | Payload | Descripción |
+| :--- | :--- | :--- |
+| `users:online` | `{ users: [{ id, username }] }` | Lista de usuarios conectados. |
+| `lobby:invite:received` | `{ inviteId, fromUserId, fromUsername }` | Invitación recibida. |
+| `lobby:invite:declined` | `{ inviteId, toUsername }` | Invitación rechazada. |
+| `lobby:invite:expired` | `{ inviteId }` | Invitación caducada. |
+| `game:started` | `{ gameId, playerX, playerO }` | Partida iniciada. |
+| `game:state` | `{ board, currentTurn, winner }` | *(PENDIENTE)* Estado del tablero. |
+| `error:event` | `{ code, message }` | Error de validación. |
+
+### Códigos de Error (`errorMessages.js`)
+
+Se mapean los `ERROR_CODES` a español para la UI:
+
+*   `UNAUTHORIZED`: No autorizado.
+*   `USER_OFFLINE`: El usuario está desconectado.
+*   `USER_BUSY`: El usuario está ocupado en otra partida.
+*   `INVITE_NOT_FOUND`: Invitación no encontrada.
+*   `INVITE_EXPIRED`: La invitación ha expirado.
+
+## Estructura de Carpetas
+
+```text
+.
+├── Dockerfile             # Definición de contenedor multi-stage
+├── index.html             # Entry point de Vite
+├── nginx.conf             # Configuración del proxy inverso y SPA
+├── package.json           # Dependencias y scripts
+├── src/
+│   ├── App.jsx            # Componente raíz con React Router
+│   ├── components/        # Componentes UI (Button, Input, Modals)
+│   ├── constants/         # events.js (Contrato copiado del backend)
+│   ├── context/           # AuthContext y SocketContext
+│   ├── hooks/             # useLobby, useAuth
+│   ├── lib/               # api.js (axios wrapper), socket.js, errorMessages.js
+│   ├── main.jsx           # ReactDOM render
+│   └── pages/             # Login, Register, Lobby (Game pendiente)
+└── tests/                 # Pruebas unitarias con Vitest (TDD)
+```
+
+## Variables de Entorno y Scripts
+
+| Variable | Descripción | Ejemplo |
+| :--- | :--- | :--- |
+| `VITE_API_URL` | URL base de la API REST | `http://localhost:3000/api` |
+| `VITE_SOCKET_URL` | URL del servidor de WebSockets | `http://localhost:3000` |
+
+### Scripts NPM
+
+| Comando | Descripción |
+| :--- | :--- |
+| `npm run dev` | Inicia el servidor de desarrollo Vite. |
+| `npm run build` | Compila el proyecto para producción en `dist/`. |
+| `npm run lint` | Ejecuta el análisis de código estático con Oxlint. |
+| `npm test` | Ejecuta la suite de pruebas unitarias con Vitest. |
+
+*Nota:* Se configuró el alias `@` apuntando a `src/` en Vite para imports limpios.
+
+## Estrategia de Testing
+
+El proyecto utiliza **Vitest + jsdom**, aplicando estrictamente el patrón **AAA (Arrange, Act, Assert)** para pruebas guiadas por TDD.
+
+*   **`lib/api.test.js`**: Cobertura de inyección de JWT y manejo de fallos en llamadas REST mockeando `fetch`.
+*   **`context/SocketContext.test.jsx`**: Cobertura de conexión, desconexión por `UNAUTHORIZED` y almacenamiento de usuarios mockeando el socket.
+*   **`hooks/useLobby.test.jsx`**: Cobertura de filtrado de listas y manejo del ciclo de vida de invitaciones simulando eventos WS.
+
+> **Importante:** Actualmente las pantallas (`Lobby.jsx`, `Login.jsx`) y componentes UI puros carecen de pruebas de integración. La filosofía priorizó probar la capa de lógica (Hooks y Contextos).
+
+<!-- END_COMMIT_3 -->
