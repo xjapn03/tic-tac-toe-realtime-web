@@ -291,4 +291,109 @@ El proyecto utiliza **Vitest + jsdom**, aplicando estrictamente el patrón **AAA
 
 > **Importante:** Actualmente las pantallas (`Lobby.jsx`, `Login.jsx`) y componentes UI puros carecen de pruebas de integración. La filosofía priorizó probar la capa de lógica (Hooks y Contextos).
 
-<!-- END_COMMIT_3 -->
+## Cómo Levantar el Proyecto
+
+### Modo Local (Desarrollo)
+
+1.  Instalar dependencias: `npm ci`
+2.  Levantar el servidor: `npm run dev`
+3.  Acceder a `http://localhost:5173`
+
+*Nota:* Debes tener el backend corriendo en el puerto 3000 para que funcione correctamente la autenticación y WebSocket.
+
+### Con Docker Compose (Producción Simulada con TLS)
+
+Este frontend está configurado para correr junto a su backend hermano utilizando la red compartida `capstone_net` y un proxy inverso (Nginx) con soporte TLS.
+
+1.  Ubicarse en el directorio del **backend** (`../redes2-capstone-backend`).
+2.  Asegurarse de tener los certificados generados (`sh infra/certs/generate-certs.sh`).
+3.  Levantar los contenedores con el perfil TLS:
+    ```bash
+    docker-compose --profile tls up -d --build
+    ```
+4.  Acceder a `https://localhost` en el navegador (aceptando la advertencia de certificado autofirmado).
+
+**Troubleshooting Básico:**
+
+*   **Error CORS en dev:** Asegúrate de que `VITE_API_URL` apunte correctamente al puerto 3000.
+*   **Token Inválido (UNAUTHORIZED):** Limpia tu localStorage o vuelve a iniciar sesión; el servidor pudo haber reiniciado perdiendo su memoria en RAM.
+*   **Socket sin conectar:** Verifica que el backend no tenga errores de arranque.
+
+## Modelo de Seguridad del Cliente
+
+*   **Almacenamiento del JWT**: Actualmente se almacena en `localStorage`. **Es una decisión consciente para simplificar el MVP**, aunque expone la aplicación a ataques XSS. La alternativa de producción ideal sería una cookie `httpOnly`.
+*   **Manejo de Secretos**: No se debe persistir ningún secreto (como claves de firma) en el repositorio frontend.
+*   **Autoridad del Servidor**: El frontend **jamás** confía en su propio estado para decidir quién ganó la partida o si un movimiento es válido. Toda lógica central está acoplada al servidor y el frontend es puramente reactivo.
+*   **Manejo de Revocación**: Se intercepta el evento `connect_error` (`UNAUTHORIZED`) para forzar un *logout* si el token expira o el servidor lo rechaza.
+*   **Tránsito de Datos**: Se utiliza un proxy Nginx para cifrar la comunicación en tránsito vía TLS/WSS.
+
+## Guía de Análisis con Wireshark
+
+Dado el entorno académico de *Redes 2*, es fundamental capturar el tráfico para entender HTTP y WebSockets.
+
+Filtros recomendados en Wireshark (capturando en interfaz `Loopback`):
+
+*   `tcp.port == 3000` (Para backend directo).
+*   `tcp.port == 443` (Para tráfico TLS al proxy).
+*   `websocket` (Filtra solo paquetes WS desencriptados o HTTP directos).
+*   `http` (Para observar el Upgrade request).
+
+**Observaciones esperadas (TODO):**
+
+1.  *Upgrade HTTP a WebSocket*: [TODO: Incluir conclusión e imagen de la captura del handshake mostrando las cabeceras `Upgrade: websocket`].
+2.  *Paso de Token sin TLS*: [TODO: Mostrar captura del token en texto claro en el primer frame WS conectado al puerto 3000].
+3.  *Tráfico con TLS*: [TODO: Mostrar cómo el payload WS es incomprensible (Application Data) al conectarse vía proxy Nginx en el puerto 443].
+
+## Convenciones de Equipo
+
+Se sigue el modelo **GitFlow**.
+
+```mermaid
+gitGraph
+    commit
+    branch develop
+    checkout develop
+    commit
+    branch feature/my-feature
+    checkout feature/my-feature
+    commit
+    commit
+    checkout develop
+    merge feature/my-feature
+```
+
+*   **Commits**: Atómicos, en inglés, bajo convención *Conventional Commits* (ej. `feat: add logic`, `fix: handle error`, `docs: update readme`).
+*   **Merge Requests**: Todo código se fusiona a `develop` mediante un MR en GitLab. La política requiere que las pipelines (CI) pasen (Lint, Test, Build) sin forzar *pushes*.
+*   **Linter**: Utilizamos `oxlint` para análisis ultra-rápido en frontend. Es mucho más veloz que ESLint, permitiendo iteraciones ágiles, aunque menos configurable.
+
+## Estado del Proyecto (Checklist)
+
+*   [x] Configuración de React (Vite + Tailwind v4)
+*   [x] Contexto de Autenticación (`AuthContext` + JWT local)
+*   [x] Wrapper de la API (`lib/api.js`)
+*   [x] Formularios de Login y Registro (Integrados con REST)
+*   [x] Configuración de WebSockets (`SocketContext` y `createSocket`)
+*   [x] Flujo de Invitaciones y Lobby (Hook `useLobby`)
+*   [x] Pipeline CI en GitLab y contenedor Docker Multi-Stage (Nginx)
+*   [ ] Interfaz del Juego (Tablero `Game.jsx` PENDIENTE)
+*   [ ] Integración del hook `useGameSocket` (Eventos de movimiento PENDIENTE)
+
+### Limitaciones Conocidas / Deuda Técnica
+
+*   **Servidor con Stubs**: Al momento de redacción, el backend devuelve el token real, pero su EventBus tiene **40 ocurrencias de stubs sin implementar** (lanzan `"Not implemented"`). Por tanto, la UI enviará invitaciones pero el backend no las procesará internamente. El flujo Extremo-a-Extremo completo no es posible hoy.
+*   **Warnings de Linter**: El reporte actual de Oxlint muestra 5 advertencias aceptadas temporalmente:
+    *   `useEffect` con valor de retorno sin usar en `AuthContext`.
+    *   Exportación de hooks en el mismo archivo del Contexto (ej. `useSocket`).
+    *   Llamadas a `setState` dentro del cuerpo de un efecto.
+    *   Dependencia `socket` faltante en algunos arrays de `SocketContext`.
+*   **Carpetas Vacías**: Directorios como `hooks/` (antes de `useLobby`) y `layouts/` existen en el árbol conceptual pero no se les ha dado uso profundo todavía.
+
+## Licencia y Equipo
+
+Proyecto académico - Jala University 2026.
+
+**Equipo:**
+*   Juan
+*   Valentina
+*   Nicoles
+
