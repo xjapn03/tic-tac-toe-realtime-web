@@ -104,4 +104,110 @@ flowchart TD
     Priv --> Game["/game/:gameId (PENDIENTE)"]
 ```
 
-<!-- END_COMMIT_1 -->
+## Flujos
+
+### Registro y Login
+
+```mermaid
+sequenceDiagram
+    participant User as Usuario
+    participant UI as Login.jsx
+    participant API as lib/api.js
+    participant Auth as AuthContext
+    participant BE as Backend REST
+
+    User->>UI: Ingresa credenciales
+    UI->>API: login(credentials)
+    API->>BE: POST /api/auth/login
+    BE-->>API: 200 OK + { token, user }
+    API-->>UI: Retorna datos
+    UI->>Auth: login(user, token)
+    Auth->>Auth: Guarda en localStorage
+    Auth-->>UI: Estado actualizado
+```
+
+### Handshake WebSocket
+
+```mermaid
+sequenceDiagram
+    participant UI as ProtectedRoute
+    participant Sock as SocketContext
+    participant IO as socket.io-client
+    participant BE as Backend (EventBus)
+
+    UI->>Sock: Monta SocketProvider (token)
+    Sock->>IO: io(url, { auth: { token } })
+    IO->>BE: HTTP Upgrade Request + JWT
+    
+    alt Token Inválido o Ausente
+        BE-->>IO: connect_error (UNAUTHORIZED)
+        IO-->>Sock: Evento 'connect_error'
+        Sock->>Sock: setStatus('unauthorized')
+        Sock->>Auth: logout()
+    else Token Válido
+        BE-->>IO: 101 Switching Protocols
+        IO-->>Sock: Evento 'connect'
+        Sock->>Sock: setStatus('connected')
+    end
+```
+
+### Lobby e Invitaciones
+
+```mermaid
+sequenceDiagram
+    participant P1 as Jugador 1
+    participant P2 as Jugador 2
+    participant BE as Backend
+
+    P2->>BE: Conecta (users:online)
+    BE-->>P1: users:online (Actualiza UI)
+    
+    P1->>BE: lobby:invite { toUserId }
+    BE-->>P2: lobby:invite:received { inviteId, from }
+    
+    alt Acepta
+        P2->>BE: lobby:invite:accept { inviteId }
+        BE-->>P1: game:started { gameId }
+        BE-->>P2: game:started { gameId }
+        P1->>P1: Navega a /game/:gameId
+        P2->>P2: Navega a /game/:gameId
+    else Rechaza
+        P2->>BE: lobby:invite:decline { inviteId }
+        BE-->>P1: lobby:invite:declined { inviteId }
+    else Expira
+        BE-->>P1: lobby:invite:expired { inviteId }
+        BE-->>P2: lobby:invite:expired { inviteId }
+    end
+```
+
+### Juego (PENDIENTE)
+
+```mermaid
+sequenceDiagram
+    participant P1 as Jugador X
+    participant P2 as Jugador O
+    participant BE as Backend (Authority)
+
+    Note over P1, BE: ESTA FUNCIONALIDAD AÚN NO ESTÁ IMPLEMENTADA
+    P1->>BE: game:move { gameId, position }
+    BE->>BE: Valida movimiento y turno
+    BE-->>P1: game:state { ... }
+    BE-->>P2: game:state { ... }
+```
+
+## Diagrama de Estados (SocketContext)
+
+```mermaid
+stateDiagram-v2
+    [*] --> disconnected: Token nulo / Inicial
+    
+    disconnected --> connecting: Provee Token válido
+    connecting --> connected: WS Handshake Exitoso
+    connecting --> unauthorized: connect_error (UNAUTHORIZED)
+    connecting --> disconnected: connect_error genérico
+    
+    connected --> disconnected: Desconexión de red / logout()
+    unauthorized --> [*]: Limpia token y fuerza logout
+```
+
+<!-- END_COMMIT_2 -->
