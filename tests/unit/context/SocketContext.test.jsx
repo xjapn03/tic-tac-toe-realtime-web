@@ -1,21 +1,46 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { render, screen, act } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { SocketProvider, useSocket } from '@/context/SocketContext';
+import * as AuthContextModule from '@/context/AuthContext';
+import * as SocketLib from '@/lib/socket';
+import { EVENTS, ERROR_CODES } from '@/constants/events';
 
-// Dummy component to test context values
+// Mocks
+vi.mock('@/context/AuthContext');
+vi.mock('@/lib/socket');
+
 const TestComponent = () => {
-  const { socket, connected } = useSocket();
+  const { status, onlineUsers } = useSocket();
   return (
     <div>
-      <span data-testid="connected">{connected ? 'Yes' : 'No'}</span>
-      <span data-testid="socket">{socket ? 'Exists' : 'Null'}</span>
+      <span data-testid="status">{status}</span>
+      <span data-testid="users">{onlineUsers.length}</span>
     </div>
   );
 };
 
-describe('SocketContext', () => {
-  it('should provide default socket state', () => {
+describe('SocketContext (Arrange, Act, Assert)', () => {
+  let mockSocket;
+  let eventListeners;
+
+  beforeEach(() => {
+    eventListeners = {};
+    mockSocket = {
+      on: vi.fn((event, cb) => { eventListeners[event] = cb; }),
+      off: vi.fn((event) => { delete eventListeners[event]; }),
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    };
+    
+    vi.spyOn(SocketLib, 'createSocket').mockReturnValue(mockSocket);
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      token: null,
+      logout: vi.fn(),
+    });
+  });
+
+  it('should disconnect and reset state when token is null', () => {
     // Arrange
     const wrapper = ({ children }) => <SocketProvider>{children}</SocketProvider>;
 
@@ -23,7 +48,73 @@ describe('SocketContext', () => {
     render(<TestComponent />, { wrapper });
 
     // Assert
-    expect(screen.getByTestId('connected')).toHaveTextContent('No');
-    expect(screen.getByTestId('socket')).toHaveTextContent('Null');
+    expect(screen.getByTestId('status')).toHaveTextContent('disconnected');
+    expect(SocketLib.createSocket).not.toHaveBeenCalled();
+  });
+
+  it('should connect when token exists', () => {
+    // Arrange
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      token: 'fake-token',
+      logout: vi.fn(),
+    });
+    const wrapper = ({ children }) => <SocketProvider>{children}</SocketProvider>;
+
+    // Act
+    render(<TestComponent />, { wrapper });
+
+    // Assert
+    expect(SocketLib.createSocket).toHaveBeenCalledWith('fake-token');
+    expect(mockSocket.connect).toHaveBeenCalled();
+    expect(screen.getByTestId('status')).toHaveTextContent('connecting');
+
+    // Simulate connection success
+    act(() => {
+      eventListeners['connect']();
+    });
+    expect(screen.getByTestId('status')).toHaveTextContent('connected');
+  });
+
+  it('should handle UNAUTHORIZED connect_error and logout', () => {
+    // Arrange
+    const mockLogout = vi.fn();
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      token: 'fake-token',
+      logout: mockLogout,
+    });
+    const wrapper = ({ children }) => <SocketProvider>{children}</SocketProvider>;
+
+    // Act
+    render(<TestComponent />, { wrapper });
+    
+    act(() => {
+      eventListeners['connect_error']({ message: ERROR_CODES.UNAUTHORIZED });
+    });
+
+    // Assert
+    expect(screen.getByTestId('status')).toHaveTextContent('unauthorized');
+    expect(mockLogout).toHaveBeenCalled();
+    expect(mockSocket.disconnect).toHaveBeenCalled();
+  });
+
+  it('should update onlineUsers when users:online event is received', () => {
+    // Arrange
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      token: 'fake-token',
+      logout: vi.fn(),
+    });
+    const wrapper = ({ children }) => <SocketProvider>{children}</SocketProvider>;
+
+    // Act
+    render(<TestComponent />, { wrapper });
+    
+    act(() => {
+      eventListeners[EVENTS.SERVER.USERS_ONLINE]({
+        users: [{ id: '1', username: 'A' }, { id: '2', username: 'B' }]
+      });
+    });
+
+    // Assert
+    expect(screen.getByTestId('users')).toHaveTextContent('2');
   });
 });
