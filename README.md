@@ -47,29 +47,31 @@ flowchart LR
     BE -- TCP/5432 --> DB
 ```
 
+*Este diagrama muestra el flujo de la red aislada `capstone_net` definida en Docker Compose, en la cual Nginx actúa como Proxy Reverso TLS para servir estáticos y enrutar tráfico dinámico hacia Express.*
+
 ### Componentes de React
 
 ```mermaid
 flowchart TD
-    App[App.jsx\nEntry Point]
+    App["App.jsx\nEntry Point"]
     
-    subgraph Contexts [Proveedores de Contexto]
-        AuthCtx[AuthContext\n(Manejo de JWT)]
-        SockCtx[SocketContext\n(Manejo de WS)]
+    subgraph Contexts ["Proveedores de Contexto"]
+        AuthCtx["AuthContext\n(Manejo de JWT)"]
+        SockCtx["SocketContext\n(Manejo de WS)"]
     end
     
-    subgraph Pages [Páginas]
-        Login[Login.jsx]
-        Register[Register.jsx]
-        Lobby[Lobby.jsx\n(Usuarios e Invitaciones)]
-        Game[Game.jsx\nPENDIENTE]
+    subgraph Pages ["Páginas"]
+        Login["Login.jsx"]
+        Register["Register.jsx"]
+        Lobby["Lobby.jsx\n(Usuarios e Invitaciones)"]
+        Game["Game.jsx\nPENDIENTE"]
     end
     
-    subgraph Hooks [Hooks Personalizados]
-        useAuth[useAuth]
-        useSocket[useSocket]
-        useLobby[useLobby]
-        useGame[useGameSocket\nPENDIENTE]
+    subgraph Hooks ["Hooks Personalizados"]
+        useAuth["useAuth"]
+        useSocket["useSocket"]
+        useLobby["useLobby"]
+        useGame["useGameSocket\nPENDIENTE"]
     end
     
     App --> AuthCtx
@@ -84,14 +86,16 @@ flowchart TD
     Game -.-> useGame
 ```
 
+*Este diagrama muestra la estructura de componentes. El punto de entrada `App` envuelve la aplicación en los contextos de Autenticación y WebSockets, proveyendo un estado global reactivo a las páginas y custom hooks.*
+
 ### Mapa de Rutas
 
 ```mermaid
 flowchart TD
-    Router((React Router))
+    Router(("React Router"))
     
-    Pub[Rutas Públicas]
-    Priv[Rutas Protegidas\n(ProtectedRoute)]
+    Pub["Rutas Públicas"]
+    Priv["Rutas Protegidas\n(ProtectedRoute)"]
     
     Router --> Pub
     Router --> Priv
@@ -103,6 +107,8 @@ flowchart TD
     Priv --> Lobby["/lobby"]
     Priv --> Game["/game/:gameId (PENDIENTE)"]
 ```
+
+*Aquí visualizamos el sistema de enrutamiento. Las rutas protegidas requieren de un JWT válido en el `AuthContext` (verificado por el wrapper `ProtectedRoute`); de lo contrario, el usuario es redirigido al `/login`.*
 
 ## Flujos
 
@@ -125,6 +131,8 @@ sequenceDiagram
     Auth->>Auth: Guarda en localStorage
     Auth-->>UI: Estado actualizado
 ```
+
+*Este flujo detalla la obtención de credenciales a través de una petición REST POST, donde una vez validado, el token JWT devuelto se guarda localmente y nutre al contexto global de autenticación.*
 
 ### Handshake WebSocket
 
@@ -150,6 +158,8 @@ sequenceDiagram
         Sock->>Sock: setStatus('connected')
     end
 ```
+
+*El proceso de handshake muestra cómo el `SocketContext` provee el JWT al backend. Ante una falta de token válido, el servidor responde con un error `UNAUTHORIZED` cortando la conexión inmediatamente y deslogueando al cliente.*
 
 ### Lobby e Invitaciones
 
@@ -180,6 +190,8 @@ sequenceDiagram
     end
 ```
 
+*Aquí podemos observar la lógica reactiva del Lobby: los usuarios ven el estado en tiempo real (users:online) y el backend actúa como broker (intermediario) para cursar invitaciones, su aceptación, declive y expiración.*
+
 ### Juego (PENDIENTE)
 
 ```mermaid
@@ -195,6 +207,8 @@ sequenceDiagram
     BE-->>P2: game:state { ... }
 ```
 
+*Este es el flujo prospectivo del tablero (Game). Demuestra el paradigma "Server is the Authority", en el que los clientes simplemente reportan su movida y aguardan al estado final calculado por el backend.*
+
 ## Diagrama de Estados (SocketContext)
 
 ```mermaid
@@ -209,6 +223,8 @@ stateDiagram-v2
     connected --> disconnected: Desconexión de red / logout()
     unauthorized --> [*]: Limpia token y fuerza logout
 ```
+
+*El diagrama de estado de la conexión Socket ilustra cómo transiciona el indicador visual de red (`ConnectionBadge`) y reacciona a los problemas de red o a un token revocado.*
 
 ## Contrato de Eventos
 
@@ -362,6 +378,8 @@ gitGraph
     merge feature/my-feature
 ```
 
+*Se ejemplifica la estrategia GitFlow: `develop` como rama de integración, mientras todo el desarrollo activo (features, fixes, docs) ocurre en ramas independientes que culminan en un Merge Request.*
+
 *   **Commits**: Atómicos, en inglés, bajo convención *Conventional Commits* (ej. `feat: add logic`, `fix: handle error`, `docs: update readme`).
 *   **Merge Requests**: Todo código se fusiona a `develop` mediante un MR en GitLab. La política requiere que las pipelines (CI) pasen (Lint, Test, Build) sin forzar *pushes*.
 *   **Linter**: Utilizamos `oxlint` para análisis ultra-rápido en frontend. Es mucho más veloz que ESLint, permitiendo iteraciones ágiles, aunque menos configurable.
@@ -393,7 +411,7 @@ gitGraph
 Proyecto académico - Jala University 2026.
 
 **Equipo:**
-*   Juan
-*   Valentina
-*   Nicoles
+*   Juan Peraza
+*   Valentina Saltos
+*   Lucas Vargas
 
