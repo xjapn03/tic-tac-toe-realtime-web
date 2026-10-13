@@ -1,66 +1,55 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useAuth } from './AuthContext';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { createSocket } from '@/lib/socket';
 import { EVENTS, ERROR_CODES } from '@/constants/events';
-
-const SocketContext = createContext();
+import { SocketContext } from '@/context/contexts';
 
 export const SocketProvider = ({ children }) => {
   const { token, logout } = useAuth();
-  const [socket, setSocket] = useState(null);
-  const [status, setStatus] = useState('disconnected'); // 'connecting' | 'connected' | 'disconnected' | 'unauthorized'
+  const [connectionState, setConnectionState] = useState('connecting');
   const [onlineUsers, setOnlineUsers] = useState([]);
 
+  // The socket is an external resource derived from the token. Creating it with
+  // useMemo (instead of inside an effect) avoids calling setState during render.
+  const socket = useMemo(() => (token ? createSocket(token) : null), [token]);
+
+  // A socket that exists but has not connected yet is "connecting"; with no
+  // socket the user is simply "disconnected".
+  const status = socket ? connectionState : 'disconnected';
+
   useEffect(() => {
-    if (!token) {
-      if (socket) {
-        socket.disconnect();
-        setSocket(null);
-        setStatus('disconnected');
-        setOnlineUsers([]);
-      }
-      return;
+    if (!socket) {
+      return undefined;
     }
 
-    const newSocket = createSocket(token);
-    setSocket(newSocket);
-    setStatus('connecting');
-
-    newSocket.on('connect', () => {
-      setStatus('connected');
-    });
-
-    newSocket.on('disconnect', () => {
-      setStatus('disconnected');
-    });
-
-    newSocket.on('connect_error', (err) => {
-      if (err.message === ERROR_CODES.UNAUTHORIZED) {
-        setStatus('unauthorized');
+    const handleConnect = () => setConnectionState('connected');
+    const handleDisconnect = () => setConnectionState('disconnected');
+    const handleConnectError = (error) => {
+      if (error.message === ERROR_CODES.UNAUTHORIZED) {
+        setConnectionState('unauthorized');
         logout();
-        newSocket.disconnect();
+        socket.disconnect();
       } else {
-        setStatus('disconnected');
+        setConnectionState('disconnected');
       }
-    });
+    };
+    const handleUsersOnline = (payload) => setOnlineUsers(payload.users);
 
-    newSocket.on(EVENTS.SERVER.USERS_ONLINE, (payload) => {
-      setOnlineUsers(payload.users);
-    });
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
+    socket.on('connect_error', handleConnectError);
+    socket.on(EVENTS.SERVER.USERS_ONLINE, handleUsersOnline);
 
-    newSocket.connect();
+    socket.connect();
 
     return () => {
-      newSocket.off('connect');
-      newSocket.off('disconnect');
-      newSocket.off('connect_error');
-      newSocket.off(EVENTS.SERVER.USERS_ONLINE);
-      newSocket.disconnect();
-      setSocket(null);
-      setStatus('disconnected');
-      setOnlineUsers([]);
+      socket.off('connect', handleConnect);
+      socket.off('disconnect', handleDisconnect);
+      socket.off('connect_error', handleConnectError);
+      socket.off(EVENTS.SERVER.USERS_ONLINE, handleUsersOnline);
+      socket.disconnect();
     };
-  }, [token, logout]);
+  }, [socket, logout]);
 
   return (
     <SocketContext.Provider value={{ socket, status, onlineUsers }}>
@@ -68,5 +57,3 @@ export const SocketProvider = ({ children }) => {
     </SocketContext.Provider>
   );
 };
-
-export const useSocket = () => useContext(SocketContext);

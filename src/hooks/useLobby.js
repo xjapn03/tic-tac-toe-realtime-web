@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSocket } from '@/context/SocketContext';
-import { useAuth } from '@/context/AuthContext';
+import { useSocket } from '@/hooks/useSocket';
+import { useAuth } from '@/hooks/useAuth';
 import { EVENTS } from '@/constants/events';
 import { getErrorMessage } from '@/lib/errorMessages';
 
@@ -12,9 +12,9 @@ export const useLobby = () => {
   const [invitationsReceived, setInvitationsReceived] = useState([]);
   const [errorToast, setErrorToast] = useState(null);
 
-  // Filtrar al propio usuario de la lista de conectados.
-  // Idealmente se compara por `id`, usamos `username` ya que es único.
-  const onlineUsers = allUsers.filter(u => u.username !== user?.username);
+  // Filtrar al propio usuario de la lista de conectados comparando por `id`
+  // (la API expone UUIDs; `username` era un rodeo temporal).
+  const onlineUsers = allUsers.filter(u => u.id !== user?.id);
 
   useEffect(() => {
     if (!socket) return;

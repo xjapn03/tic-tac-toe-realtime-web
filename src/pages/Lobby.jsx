@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useLobby } from '@/hooks/useLobby';
 import { ConnectionBadge } from '@/components/ui/ConnectionBadge';
 import { OnlineUsersList } from '@/components/ui/OnlineUsersList';
