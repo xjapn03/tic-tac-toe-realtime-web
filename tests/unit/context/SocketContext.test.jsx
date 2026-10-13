@@ -1,13 +1,14 @@
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { SocketProvider, useSocket } from '@/context/SocketContext';
-import * as AuthContextModule from '@/context/AuthContext';
+import { SocketProvider } from '@/context/SocketContext';
+import { useSocket } from '@/hooks/useSocket';
+import * as AuthHooksModule from '@/hooks/useAuth';
 import * as SocketLib from '@/lib/socket';
 import { EVENTS, ERROR_CODES } from '@/constants/events';
 
 // Mocks
-vi.mock('@/context/AuthContext');
+vi.mock('@/hooks/useAuth');
 vi.mock('@/lib/socket');
 
 const TestComponent = () => {
@@ -34,7 +35,7 @@ describe('SocketContext (Arrange, Act, Assert)', () => {
     };
     
     vi.spyOn(SocketLib, 'createSocket').mockReturnValue(mockSocket);
-    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+    vi.spyOn(AuthHooksModule, 'useAuth').mockReturnValue({
       token: null,
       logout: vi.fn(),
     });
@@ -54,7 +55,7 @@ describe('SocketContext (Arrange, Act, Assert)', () => {
 
   it('should connect when token exists', () => {
     // Arrange
-    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+    vi.spyOn(AuthHooksModule, 'useAuth').mockReturnValue({
       token: 'fake-token',
       logout: vi.fn(),
     });
@@ -78,7 +79,7 @@ describe('SocketContext (Arrange, Act, Assert)', () => {
   it('should handle UNAUTHORIZED connect_error and logout', () => {
     // Arrange
     const mockLogout = vi.fn();
-    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+    vi.spyOn(AuthHooksModule, 'useAuth').mockReturnValue({
       token: 'fake-token',
       logout: mockLogout,
     });
@@ -99,7 +100,7 @@ describe('SocketContext (Arrange, Act, Assert)', () => {
 
   it('should update onlineUsers when users:online event is received', () => {
     // Arrange
-    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+    vi.spyOn(AuthHooksModule, 'useAuth').mockReturnValue({
       token: 'fake-token',
       logout: vi.fn(),
     });

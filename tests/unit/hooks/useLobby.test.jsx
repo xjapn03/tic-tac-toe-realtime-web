@@ -1,13 +1,13 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useLobby } from '@/hooks/useLobby';
-import * as AuthContextModule from '@/context/AuthContext';
-import * as SocketContextModule from '@/context/SocketContext';
+import * as AuthHooksModule from '@/hooks/useAuth';
+import * as SocketHooksModule from '@/hooks/useSocket';
 import { EVENTS, ERROR_CODES } from '@/constants/events';
 import * as ReactRouterDom from 'react-router-dom';
 
-vi.mock('@/context/AuthContext');
-vi.mock('@/context/SocketContext');
+vi.mock('@/hooks/useAuth');
+vi.mock('@/hooks/useSocket');
 vi.mock('react-router-dom', () => ({
   useNavigate: vi.fn(),
 }));
@@ -28,11 +28,11 @@ describe('useLobby Hook (Arrange, Act, Assert)', () => {
     
     vi.mocked(ReactRouterDom.useNavigate).mockReturnValue(mockNavigate);
 
-    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+    vi.spyOn(AuthHooksModule, 'useAuth').mockReturnValue({
       user: { id: 'user-1', username: 'playerX' },
     });
 
-    vi.spyOn(SocketContextModule, 'useSocket').mockReturnValue({
+    vi.spyOn(SocketHooksModule, 'useSocket').mockReturnValue({
       socket: mockSocket,
       onlineUsers: [
         { id: 'user-1', username: 'playerX' },

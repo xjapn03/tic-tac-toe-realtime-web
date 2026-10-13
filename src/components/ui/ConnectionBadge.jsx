@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSocket } from '@/context/SocketContext';
+import { useSocket } from '@/hooks/useSocket';
 
 export const ConnectionBadge = () => {
   const { status } = useSocket();
