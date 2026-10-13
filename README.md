@@ -389,22 +389,23 @@ gitGraph
 *   [x] Configuración de React (Vite + Tailwind v4)
 *   [x] Contexto de Autenticación (`AuthContext` + JWT local)
 *   [x] Wrapper de la API (`lib/api.js`)
-*   [x] Formularios de Login y Registro (Integrados con REST)
+*   [x] Formularios de Login y Registro (integrados con REST)
 *   [x] Configuración de WebSockets (`SocketContext` y `createSocket`)
-*   [x] Flujo de Invitaciones y Lobby (Hook `useLobby`)
-*   [x] Pipeline CI en GitLab y contenedor Docker Multi-Stage (Nginx)
-*   [ ] Interfaz del Juego (Tablero `Game.jsx` PENDIENTE)
-*   [ ] Integración del hook `useGameSocket` (Eventos de movimiento PENDIENTE)
+*   [x] Flujo de Invitaciones y Lobby (hook `useLobby`)
+*   [x] Pipeline CI/CD en GitLab (lint → test → build → publish) e imagen Docker Multi-Stage (Nginx)
+*   [ ] Interfaz del Juego (`Game.jsx`) PENDIENTE (T-09)
+*   [ ] Integración del hook `useGameSocket` PENDIENTE (T-09)
+*   [ ] Vista de Scoreboard (`/scoreboard`) PENDIENTE (T-11B)
+
+### Despliegue
+
+*   **Producción (VM Azure):** `https://68.211.88.170` (certificado **autofirmado** → aceptar el aviso). El frontend se sirve *same-origin* a través del proxy Nginx; las llamadas usan rutas relativas `/api/...`.
 
 ### Limitaciones Conocidas / Deuda Técnica
 
-*   **Servidor con Stubs**: Al momento de redacción, el backend devuelve el token real, pero su EventBus tiene **40 ocurrencias de stubs sin implementar** (lanzan `"Not implemented"`). Por tanto, la UI enviará invitaciones pero el backend no las procesará internamente. El flujo Extremo-a-Extremo completo no es posible hoy.
-*   **Warnings de Linter**: El reporte actual de Oxlint muestra 5 advertencias aceptadas temporalmente:
-    *   `useEffect` con valor de retorno sin usar en `AuthContext`.
-    *   Exportación de hooks en el mismo archivo del Contexto (ej. `useSocket`).
-    *   Llamadas a `setState` dentro del cuerpo de un efecto.
-    *   Dependencia `socket` faltante en algunos arrays de `SocketContext`.
-*   **Carpetas Vacías**: Directorios como `hooks/` (antes de `useLobby`) y `layouts/` existen en el árbol conceptual pero no se les ha dado uso profundo todavía.
+*   **Backend con stubs**: el backend aún tiene **13 `Not implemented`** (handlers de presencia/lobby/juego y servicios asociados, T-06/T-07/T-08). Por eso la UI **conecta** por WebSocket pero **no recibe** `users:online`, invitaciones ni puede jugar todavía.
+*   **Deuda frontend (T-03)**: resuelta — hooks/contextos extraídos y filtro de usuarios por `id` (MR `!15`).
+*   **`Game.jsx`** es un placeholder hasta que exista T-09.
 
 ## Licencia y Equipo
 
