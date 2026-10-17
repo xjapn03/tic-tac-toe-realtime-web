@@ -75,6 +75,26 @@ describe('useLobby Hook (Arrange, Act, Assert)', () => {
     expect(result.current.invitationsReceived.length).toBe(0);
   });
 
+  it('should reveal the next queued invitation after declining the head', () => {
+    // Arrange
+    const { result } = renderHook(() => useLobby());
+    act(() => {
+      eventListeners[EVENTS.SERVER.LOBBY_INVITE_RECEIVED]({ inviteId: 'inv-1', fromUsername: 'first' });
+      eventListeners[EVENTS.SERVER.LOBBY_INVITE_RECEIVED]({ inviteId: 'inv-2', fromUsername: 'second' });
+    });
+    expect(result.current.invitationsReceived[0].inviteId).toBe('inv-1');
+
+    // Act: decline the head
+    act(() => {
+      result.current.declineInvite('inv-1');
+    });
+
+    // Assert: the next invitation becomes the visible head
+    expect(mockSocket.emit).toHaveBeenCalledWith(EVENTS.CLIENT.LOBBY_INVITE_DECLINE, { inviteId: 'inv-1' });
+    expect(result.current.invitationsReceived.length).toBe(1);
+    expect(result.current.invitationsReceived[0].inviteId).toBe('inv-2');
+  });
+
   it('should emit accept invite and remove it from list', () => {
     // Arrange
     const { result } = renderHook(() => useLobby());

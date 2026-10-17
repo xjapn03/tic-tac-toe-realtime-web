@@ -60,8 +60,31 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('token');
   };
 
+  // Renames the current user (PUT /users/me) and rotates the JWT so every
+  // later request and the live socket carry the new username.
+  const updateUsername = async (username) => {
+    const data = await apiCall('/users/me', {
+      method: 'PUT',
+      body: JSON.stringify({ username }),
+    });
+
+    setToken(data.token);
+    localStorage.setItem('token', data.token);
+    setUser({ id: data.user.id, username: data.user.username });
+    return data.user;
+  };
+
+  // Deletes the account (DELETE /users/me); the backend also cascades the
+  // user's games, which clears their scoreboard entries.
+  const deleteAccount = async () => {
+    await apiCall('/users/me', { method: 'DELETE' });
+    logout();
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, login, register, logout, updateUsername, deleteAccount }}
+    >
       {children}
     </AuthContext.Provider>
   );

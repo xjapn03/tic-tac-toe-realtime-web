@@ -6,7 +6,7 @@ import { ConnectionBadge } from '@/components/ui/ConnectionBadge';
 import { OnlineUsersList } from '@/components/ui/OnlineUsersList';
 import { InvitationModal } from '@/components/ui/InvitationModal';
 import { Button } from '@/components/ui/Button';
-import { IconTrophy } from '@/components/ui/Icons';
+import { IconTrophy, IconLogOut } from '@/components/ui/Icons';
 
 export const Lobby = () => {
   const { user, logout } = useAuth();
@@ -29,22 +29,26 @@ export const Lobby = () => {
   }, [errorToast, setErrorToast]);
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white flex flex-col p-8">
+    <div className="min-h-screen bg-slate-900 text-white flex flex-col p-4 sm:p-8">
       {/* Header */}
-      <header className="flex justify-between items-center mb-8 bg-slate-800 p-4 rounded-lg shadow border border-slate-700">
+      <header className="flex flex-wrap justify-between items-center gap-3 mb-8 bg-slate-800 p-4 rounded-lg shadow border border-slate-700">
         <div>
           <h1 className="text-2xl font-bold">Lobby</h1>
-          <p className="text-slate-400">Bienvenido, {user?.username}</p>
+          <p className="text-slate-400 break-all">Bienvenido, {user?.username}</p>
         </div>
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center gap-3">
           <ConnectionBadge />
-          <Button variant="danger" onClick={logout}>Cerrar Sesión</Button>
+          <Button variant="secondary" onClick={() => navigate('/profile')}>Mi perfil</Button>
+          <Button variant="danger" className="flex items-center gap-2" onClick={logout}>
+            <IconLogOut className="h-4 w-4" />
+            Cerrar Sesión
+          </Button>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="flex-1 max-w-4xl mx-auto w-full">
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
           <h2 className="text-xl font-bold">Jugadores en línea</h2>
           <button
             type="button"
@@ -66,10 +70,11 @@ export const Lobby = () => {
       )}
 
       {/* Modal de Invitación */}
-      <InvitationModal 
-        invitation={invitationsReceived[0]} 
-        onAccept={acceptInvite} 
-        onDecline={declineInvite} 
+      <InvitationModal
+        invitation={invitationsReceived[0]}
+        queueLength={invitationsReceived.length}
+        onAccept={acceptInvite}
+        onDecline={declineInvite}
       />
     </div>
   );

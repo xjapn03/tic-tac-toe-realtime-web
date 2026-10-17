@@ -4,12 +4,14 @@ export const errorMessages = {
   [ERROR_CODES.UNAUTHORIZED]: 'No autorizado.',
   [ERROR_CODES.USER_OFFLINE]: 'El usuario está desconectado.',
   [ERROR_CODES.USER_BUSY]: 'El usuario está ocupado en otra partida.',
+  [ERROR_CODES.USER_IN_GAME]: 'El jugador está en una partida.',
   [ERROR_CODES.INVITE_NOT_FOUND]: 'Invitación no encontrada.',
   [ERROR_CODES.INVITE_EXPIRED]: 'La invitación ha expirado.',
+  [ERROR_CODES.INVITE_NOT_HEAD]: 'Atiende primero la invitación más antigua.',
   [ERROR_CODES.GAME_NOT_FOUND]: 'Partida no encontrada.',
   [ERROR_CODES.NOT_A_PLAYER]: 'No eres jugador de esta partida.',
-  [ERROR_CODES.NOT_YOUR_TURN]: 'No es tu turno.',
-  [ERROR_CODES.INVALID_MOVE]: 'Movimiento inválido.',
+  [ERROR_CODES.NOT_YOUR_TURN]: 'Es turno del otro jugador.',
+  [ERROR_CODES.INVALID_MOVE]: 'Es turno del otro jugador.',
   [ERROR_CODES.GAME_FINISHED]: 'La partida ha finalizado.',
 };
 
