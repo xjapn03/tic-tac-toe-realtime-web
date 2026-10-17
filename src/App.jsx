@@ -9,6 +9,7 @@ import { Register } from '@/pages/Register';
 import { Lobby } from '@/pages/Lobby';
 import { Game } from '@/pages/Game';
 import { Scoreboard } from '@/pages/Scoreboard';
+import { Profile } from '@/pages/Profile';
 
 function App() {
   return (
@@ -40,6 +41,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <Scoreboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
                 </ProtectedRoute>
               }
             />
