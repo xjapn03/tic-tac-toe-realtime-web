@@ -63,7 +63,7 @@ export function GameOverModal({ gameOverData, onReturnToLobby }) {
             onClick={onReturnToLobby}
             className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-lg transition duration-200 cursor-pointer flex items-center justify-center gap-2"
           >
-            Volver al Lobby / Nueva Partida
+            Volver al Lobby
           </button>
         </div>
       </div>

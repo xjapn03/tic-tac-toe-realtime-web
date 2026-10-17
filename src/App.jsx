@@ -8,6 +8,7 @@ import { Login } from '@/pages/Login';
 import { Register } from '@/pages/Register';
 import { Lobby } from '@/pages/Lobby';
 import { Game } from '@/pages/Game';
+import { Scoreboard } from '@/pages/Scoreboard';
 
 function App() {
   return (
@@ -34,6 +35,13 @@ function App() {
               </ProtectedRoute>
             } 
           />
+          <Route 
+            path="/scoreboard" 
+            element={
+              <ProtectedRoute>
+              <Scoreboard />
+              </ProtectedRoute>
+            } />
         </Routes>
       </Router>
       </SocketProvider>

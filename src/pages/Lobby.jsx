@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom'; // <-- Importación necesaria
 import { useAuth } from '@/hooks/useAuth';
 import { useLobby } from '@/hooks/useLobby';
 import { ConnectionBadge } from '@/components/ui/ConnectionBadge';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 
 export const Lobby = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate(); // <-- Inicializamos el hook
   const {
     onlineUsers,
     invitationsReceived,
@@ -18,7 +20,6 @@ export const Lobby = () => {
     setErrorToast
   } = useLobby();
 
-  // Ocultar toast de error automáticamente después de 3 segundos
   useEffect(() => {
     if (errorToast) {
       const timer = setTimeout(() => setErrorToast(null), 3000);
@@ -42,7 +43,15 @@ export const Lobby = () => {
 
       {/* Main Content */}
       <main className="flex-1 max-w-4xl mx-auto w-full">
-        <h2 className="text-xl font-bold mb-4">Jugadores en línea</h2>
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-bold">Jugadores en línea</h2>
+          <button
+            onClick={() => navigate('/scoreboard')}
+            className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-sm font-semibold rounded-lg transition duration-200 cursor-pointer flex items-center gap-2"
+          >
+            🏆 Ver Scoreboard
+          </button>
+        </div>
         <OnlineUsersList users={onlineUsers} onInvite={sendInvite} />
       </main>
 
@@ -53,7 +62,7 @@ export const Lobby = () => {
         </div>
       )}
 
-      {/* Modal de Invitación (muestra solo la primera invitación pendiente) */}
+      {/* Modal de Invitación */}
       <InvitationModal 
         invitation={invitationsReceived[0]} 
         onAccept={acceptInvite} 
