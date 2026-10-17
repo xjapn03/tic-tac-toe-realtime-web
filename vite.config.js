@@ -11,37 +11,37 @@ export default defineConfig(({ mode }) => {
   const backendOrigin = env.BACKEND_URL || process.env.BACKEND_URL || 'http://localhost:3000'
 
   return {
-  plugins: [
-    react(),
-    tailwindcss(),
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
-    }
-  },
-  server: {
-    // host: true escucha en la red local para probar desde celulares/otras
-    // maquinas: http://<IP-LAN>:5173. Las llamadas a /api y /socket.io se
-    // proxyan al backend, asi todas las URLs del navegador son same-origin.
-    host: true,
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: backendOrigin,
-        changeOrigin: true,
-      },
-      '/socket.io': {
-        target: backendOrigin,
-        changeOrigin: true,
-        ws: true,
+    plugins: [
+      react(),
+      tailwindcss(),
+    ],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url))
+      }
+    },
+    server: {
+      // host: true escucha en la red local para probar desde celulares/otras
+      // maquinas: http://<IP-LAN>:5173. Las llamadas a /api y /socket.io se
+      // proxyan al backend, asi todas las URLs del navegador son same-origin.
+      host: true,
+      port: 5173,
+      proxy: {
+        '/api': {
+          target: backendOrigin,
+          changeOrigin: true,
+        },
+        '/socket.io': {
+          target: backendOrigin,
+          changeOrigin: true,
+          ws: true,
+        },
       },
     },
-  },
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: './tests/setup.js'
-  }
+    test: {
+      globals: true,
+      environment: 'jsdom',
+      setupFiles: './tests/setup.js'
+    }
   }
 })
