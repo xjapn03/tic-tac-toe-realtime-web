@@ -16,34 +16,35 @@ function App() {
       <SocketProvider>
         <Router>
           <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route 
-            path="/lobby" 
-            element={
-              <ProtectedRoute>
-                <Lobby />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/game/:id" 
-            element={
-              <ProtectedRoute>
-                <Game />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/scoreboard" 
-            element={
-              <ProtectedRoute>
-              <Scoreboard />
-              </ProtectedRoute>
-            } />
-        </Routes>
-      </Router>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route
+              path="/lobby"
+              element={
+                <ProtectedRoute>
+                  <Lobby />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/game/:id"
+              element={
+                <ProtectedRoute>
+                  <Game />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/scoreboard"
+              element={
+                <ProtectedRoute>
+                  <Scoreboard />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </Router>
       </SocketProvider>
     </AuthProvider>
   );

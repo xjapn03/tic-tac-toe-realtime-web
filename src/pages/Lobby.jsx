@@ -1,15 +1,16 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom'; // <-- Importación necesaria
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useLobby } from '@/hooks/useLobby';
 import { ConnectionBadge } from '@/components/ui/ConnectionBadge';
 import { OnlineUsersList } from '@/components/ui/OnlineUsersList';
 import { InvitationModal } from '@/components/ui/InvitationModal';
 import { Button } from '@/components/ui/Button';
+import { IconTrophy } from '@/components/ui/Icons';
 
 export const Lobby = () => {
   const { user, logout } = useAuth();
-  const navigate = useNavigate(); // <-- Inicializamos el hook
+  const navigate = useNavigate();
   const {
     onlineUsers,
     invitationsReceived,
@@ -46,10 +47,12 @@ export const Lobby = () => {
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold">Jugadores en línea</h2>
           <button
+            type="button"
             onClick={() => navigate('/scoreboard')}
-            className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-sm font-semibold rounded-lg transition duration-200 cursor-pointer flex items-center gap-2"
+            className="flex items-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-sm font-semibold rounded-lg transition duration-200 cursor-pointer"
           >
-            🏆 Ver Scoreboard
+            <IconTrophy className="h-4 w-4" />
+            Ver Scoreboard
           </button>
         </div>
         <OnlineUsersList users={onlineUsers} onInvite={sendInvite} />

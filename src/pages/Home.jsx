@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
+import { IconTrophy } from '@/components/ui/Icons';
 
 export const Home = () => {
   return (
@@ -16,8 +17,9 @@ export const Home = () => {
           </Link>
         </div>
         <Link to="/scoreboard">
-          <button className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold rounded-xl transition duration-200 cursor-pointer shadow">
-            🏆 Ver Scoreboard
+          <button type="button" className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold rounded-xl transition duration-200 cursor-pointer shadow">
+            <IconTrophy className="h-4 w-4" />
+            Ver Scoreboard
           </button>
         </Link>
       </div>
