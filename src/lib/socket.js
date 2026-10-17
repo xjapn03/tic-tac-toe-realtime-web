@@ -6,5 +6,6 @@ export const createSocket = (token) => {
   return io(SOCKET_URL, {
     auth: { token },
     autoConnect: false,
+    transports: ['polling', 'websocket'], // Vital para evitar interrupciones en el handshake
   });
 };
