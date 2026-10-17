@@ -8,6 +8,7 @@ import { Login } from '@/pages/Login';
 import { Register } from '@/pages/Register';
 import { Lobby } from '@/pages/Lobby';
 import { Game } from '@/pages/Game';
+import { Scoreboard } from '@/pages/Scoreboard';
 
 function App() {
   return (
@@ -15,27 +16,35 @@ function App() {
       <SocketProvider>
         <Router>
           <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route 
-            path="/lobby" 
-            element={
-              <ProtectedRoute>
-                <Lobby />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/game/:id" 
-            element={
-              <ProtectedRoute>
-                <Game />
-              </ProtectedRoute>
-            } 
-          />
-        </Routes>
-      </Router>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route
+              path="/lobby"
+              element={
+                <ProtectedRoute>
+                  <Lobby />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/game/:id"
+              element={
+                <ProtectedRoute>
+                  <Game />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/scoreboard"
+              element={
+                <ProtectedRoute>
+                  <Scoreboard />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </Router>
       </SocketProvider>
     </AuthProvider>
   );
