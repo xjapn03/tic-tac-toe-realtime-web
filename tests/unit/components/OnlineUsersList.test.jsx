@@ -24,6 +24,52 @@ describe('OnlineUsersList', () => {
     expect(onInvite).not.toHaveBeenCalled();
   });
 
+  it('muestra la CPU primero con estado "En línea" y un botón "Jugar"', () => {
+    // Arrange
+    const onInvite = vi.fn();
+    render(
+      <OnlineUsersList
+        users={[
+          { id: 'cpu', username: 'CPU', status: 'online', isBot: true },
+          { id: 'u2', username: 'idle', status: 'online' },
+        ]}
+        onInvite={onInvite}
+      />
+    );
+
+    // Assert: the CPU is the first entry and reads as available.
+    const firstItem = screen.getAllByRole('listitem')[0];
+    expect(firstItem).toHaveTextContent('CPU');
+    expect(firstItem).toHaveTextContent('En línea');
+
+    // Act
+    const button = screen.getByRole('button', { name: 'Jugar' });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+
+    // Assert
+    expect(onInvite).toHaveBeenCalledWith('cpu');
+  });
+
+  it('mantiene la CPU disponible aunque su estado sea "in_game"', () => {
+    // Arrange
+    const onInvite = vi.fn();
+    render(
+      <OnlineUsersList
+        users={[{ id: 'cpu', username: 'CPU', status: 'in_game', isBot: true }]}
+        onInvite={onInvite}
+      />
+    );
+
+    // Act
+    const button = screen.getByRole('button', { name: 'Jugar' });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+
+    // Assert
+    expect(onInvite).toHaveBeenCalledWith('cpu');
+  });
+
   it('muestra "En línea" y permite invitar a un jugador disponible', () => {
     // Arrange
     const onInvite = vi.fn();

@@ -19,7 +19,9 @@ export const OnlineUsersList = ({ users, onInvite }) => {
   return (
     <ul className="space-y-2">
       {users.map((user) => {
-        const inGame = user.status === 'in_game';
+        // The CPU is always available: ignore any status and never disable it.
+        const isBot = Boolean(user.isBot);
+        const inGame = !isBot && user.status === 'in_game';
         const status = inGame ? 'in_game' : 'online';
 
         return (
@@ -29,6 +31,11 @@ export const OnlineUsersList = ({ users, onInvite }) => {
           >
             <span className="flex items-center justify-between gap-2 sm:justify-start">
               <span className="font-semibold break-all">{user.username}</span>
+              {isBot && (
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full border border-violet-500/40 bg-violet-500/15 text-violet-300">
+                  CPU
+                </span>
+              )}
               <span
                 className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${STATUS_STYLE[status]}`}
               >
@@ -36,12 +43,12 @@ export const OnlineUsersList = ({ users, onInvite }) => {
               </span>
             </span>
             <Button
-              variant="primary"
+              variant={isBot ? 'bot' : 'primary'}
               disabled={inGame}
-              title={inGame ? 'El jugador está en una partida' : undefined}
+              title={isBot ? 'Jugar contra la CPU' : inGame ? 'El jugador está en una partida' : undefined}
               onClick={() => onInvite(user.id)}
             >
-              Invitar
+              {isBot ? 'Jugar' : 'Invitar'}
             </Button>
           </li>
         );

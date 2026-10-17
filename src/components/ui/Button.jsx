@@ -7,6 +7,7 @@ export const Button = ({ children, variant = 'primary', className = '', ...props
     primary: 'bg-blue-600 text-white hover:bg-blue-700',
     secondary: 'bg-slate-600 text-white hover:bg-slate-700',
     danger: 'bg-red-600 text-white hover:bg-red-700',
+    bot: 'bg-violet-600 text-white hover:bg-violet-700',
   };
 
   return (
