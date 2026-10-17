@@ -8,6 +8,7 @@ export const EVENTS = Object.freeze({
     LOBBY_INVITE: 'lobby:invite',
     LOBBY_INVITE_ACCEPT: 'lobby:invite:accept',
     LOBBY_INVITE_DECLINE: 'lobby:invite:decline',
+    LOBBY_INVITATIONS_REQUEST: 'lobby:invitations:request',
     GAME_MOVE: 'game:move',
     GAME_LEAVE: 'game:leave',
     GAME_REJOIN: 'game:rejoin',
@@ -15,8 +16,10 @@ export const EVENTS = Object.freeze({
   SERVER: {
     USERS_ONLINE: 'users:online',
     LOBBY_INVITE_RECEIVED: 'lobby:invite:received',
+    LOBBY_INVITE_SENT: 'lobby:invite:sent',
     LOBBY_INVITE_DECLINED: 'lobby:invite:declined',
     LOBBY_INVITE_EXPIRED: 'lobby:invite:expired',
+    LOBBY_INVITATIONS: 'lobby:invitations',
     GAME_STARTED: 'game:started',
     GAME_STATE: 'game:state',
     GAME_OVER: 'game:over',
@@ -30,17 +33,31 @@ export const EVENTS = Object.freeze({
 export const ERROR_CODES = Object.freeze({
   UNAUTHORIZED: 'UNAUTHORIZED',
   USER_OFFLINE: 'USER_OFFLINE',
-  USER_BUSY: 'USER_BUSY',
   USER_IN_GAME: 'USER_IN_GAME',
   INVITE_NOT_FOUND: 'INVITE_NOT_FOUND',
   INVITE_EXPIRED: 'INVITE_EXPIRED',
   INVITE_NOT_HEAD: 'INVITE_NOT_HEAD',
+  INVITE_DUPLICATE: 'INVITE_DUPLICATE',
   GAME_NOT_FOUND: 'GAME_NOT_FOUND',
   NOT_A_PLAYER: 'NOT_A_PLAYER',
   NOT_YOUR_TURN: 'NOT_YOUR_TURN',
   INVALID_MOVE: 'INVALID_MOVE',
   GAME_FINISHED: 'GAME_FINISHED',
 });
+
+/**
+ * Error codes that belong to the invitation flow (lobby). The global lobby
+ * toast only surfaces these so in-game errors are left exclusively to the
+ * Game page's own toast (avoiding double notifications).
+ */
+export const LOBBY_ERROR_CODES = new Set([
+  ERROR_CODES.USER_OFFLINE,
+  ERROR_CODES.USER_IN_GAME,
+  ERROR_CODES.INVITE_NOT_FOUND,
+  ERROR_CODES.INVITE_EXPIRED,
+  ERROR_CODES.INVITE_NOT_HEAD,
+  ERROR_CODES.INVITE_DUPLICATE,
+]);
 
 // Typedefs for the payloads
 
