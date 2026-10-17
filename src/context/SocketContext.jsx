@@ -9,17 +9,18 @@ export const SocketProvider = ({ children }) => {
   const [connectionState, setConnectionState] = useState('connecting');
   const [onlineUsers, setOnlineUsers] = useState([]);
 
-  // The socket is an external resource derived from the token. Creating it with
-  // useMemo (instead of inside an effect) avoids calling setState during render.
-  const socket = useMemo(() => (token ? createSocket(token) : null), [token]);
+  // Creamos el socket una sola vez utilizando el token
+  const socket = useMemo(() => {
+    if (!token) return null;
+    return createSocket(token);
+  }, [token]);
 
-  // A socket that exists but has not connected yet is "connecting"; with no
-  // socket the user is simply "disconnected".
   const status = socket ? connectionState : 'disconnected';
 
   useEffect(() => {
     if (!socket) {
-      return undefined;
+      setConnectionState('disconnected');
+      return;
     }
 
     const handleConnect = () => setConnectionState('connected');
@@ -40,16 +41,22 @@ export const SocketProvider = ({ children }) => {
     socket.on('connect_error', handleConnectError);
     socket.on(EVENTS.SERVER.USERS_ONLINE, handleUsersOnline);
 
-    socket.connect();
+    // Conectar solo si no está conectado ya
+    if (!socket.connected) {
+      socket.connect();
+    }
 
     return () => {
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
       socket.off('connect_error', handleConnectError);
       socket.off(EVENTS.SERVER.USERS_ONLINE, handleUsersOnline);
-      socket.disconnect();
+      // Solo desconectamos si el token realmente desaparece (logout)
+      if (!token) {
+        socket.disconnect();
+      }
     };
-  }, [socket, logout]);
+  }, [socket, logout, token]);
 
   return (
     <SocketContext.Provider value={{ socket, status, onlineUsers }}>
