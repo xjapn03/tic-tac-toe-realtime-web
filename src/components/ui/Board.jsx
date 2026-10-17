@@ -1,5 +1,9 @@
 import React from 'react';
 
+/**
+ * Cuadricula 3x3 del tablero. Solo renderiza el estado que envia el servidor:
+ * el cliente no calcula jugadas (autoridad del servidor).
+ */
 export function Board({ board, onCellClick, disabled }) {
   const safeBoard = Array.isArray(board) ? board : Array(9).fill(null);
 
@@ -11,12 +15,12 @@ export function Board({ board, onCellClick, disabled }) {
         return (
           <button
             key={index}
+            type="button"
+            aria-label={`Casilla ${index}${cell ? `: ${cell}` : ' vacia'}`}
             onClick={() => isEmpty && !disabled && onCellClick(index)}
             disabled={disabled || !isEmpty}
             className={`w-full h-full flex items-center justify-center rounded-lg transition-all duration-200 overflow-hidden ${
-              !isEmpty 
-                ? 'bg-slate-700 cursor-not-allowed' 
-                : 'bg-slate-900 hover:bg-slate-700 cursor-pointer'
+              !isEmpty ? 'bg-slate-700 cursor-not-allowed' : 'bg-slate-900 hover:bg-slate-700 cursor-pointer'
             }`}
           >
             <span
