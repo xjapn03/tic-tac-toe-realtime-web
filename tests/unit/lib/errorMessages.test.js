@@ -21,6 +21,16 @@ describe('getErrorMessage', () => {
     );
   });
 
+  it('traduce INVITE_EXPIRED a "La invitación ya venció."', () => {
+    expect(getErrorMessage(ERROR_CODES.INVITE_EXPIRED)).toBe('La invitación ya venció.');
+  });
+
+  it('traduce INVITE_DUPLICATE', () => {
+    expect(getErrorMessage(ERROR_CODES.INVITE_DUPLICATE)).toBe(
+      'Ya tienes una invitación pendiente hacia este jugador.'
+    );
+  });
+
   it('usa el fallback para codigos desconocidos', () => {
     expect(getErrorMessage('NOPE', 'fallback')).toBe('fallback');
   });

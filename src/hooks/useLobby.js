@@ -1,86 +1,30 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useContext, useMemo } from 'react';
 import { useSocket } from '@/hooks/useSocket';
 import { useAuth } from '@/hooks/useAuth';
-import { EVENTS } from '@/constants/events';
-import { getErrorMessage } from '@/lib/errorMessages';
+import { LobbyContext } from '@/context/contexts';
 
+/**
+ * Access the global lobby state (invitation queues, actions, error toast).
+ *
+ * The state itself lives in `LobbyProvider` (mounted once above the routes) so
+ * it survives navigation and socket reconnects. This hook only derives the
+ * filtered `onlineUsers` list and re-exposes the context.
+ * @returns {object} The lobby state and actions.
+ */
 export const useLobby = () => {
-  const { socket, onlineUsers: allUsers } = useSocket();
+  const { onlineUsers: allUsers } = useSocket();
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [invitationsReceived, setInvitationsReceived] = useState([]);
-  const [errorToast, setErrorToast] = useState(null);
+  const lobby = useContext(LobbyContext);
 
   // Filtrar al propio usuario de la lista de conectados comparando por `id`
   // (la API expone UUIDs; `username` era un rodeo temporal).
-  const onlineUsers = allUsers.filter(u => u.id !== user?.id);
-
-  useEffect(() => {
-    if (!socket) return;
-
-    const handleInviteReceived = (payload) => {
-      setInvitationsReceived(prev => [...prev, payload]);
-    };
-
-    const handleInviteDeclined = (payload) => {
-      setErrorToast(`Invitación rechazada por ${payload.toUsername}`);
-    };
-
-    const handleInviteExpired = (payload) => {
-      setInvitationsReceived(prev => prev.filter(inv => inv.inviteId !== payload.inviteId));
-    };
-
-    const handleError = (payload) => {
-      setErrorToast(getErrorMessage(payload.code, payload.message));
-    };
-
-    const handleGameStarted = (payload) => {
-      navigate(`/game/${payload.gameId}`);
-    };
-
-    socket.on(EVENTS.SERVER.LOBBY_INVITE_RECEIVED, handleInviteReceived);
-    socket.on(EVENTS.SERVER.LOBBY_INVITE_DECLINED, handleInviteDeclined);
-    socket.on(EVENTS.SERVER.LOBBY_INVITE_EXPIRED, handleInviteExpired);
-    socket.on(EVENTS.SERVER.ERROR, handleError);
-    socket.on(EVENTS.SERVER.GAME_STARTED, handleGameStarted);
-
-    return () => {
-      socket.off(EVENTS.SERVER.LOBBY_INVITE_RECEIVED, handleInviteReceived);
-      socket.off(EVENTS.SERVER.LOBBY_INVITE_DECLINED, handleInviteDeclined);
-      socket.off(EVENTS.SERVER.LOBBY_INVITE_EXPIRED, handleInviteExpired);
-      socket.off(EVENTS.SERVER.ERROR, handleError);
-      socket.off(EVENTS.SERVER.GAME_STARTED, handleGameStarted);
-    };
-  }, [socket, navigate]);
-
-  const sendInvite = (toUserId) => {
-    if (socket) {
-      socket.emit(EVENTS.CLIENT.LOBBY_INVITE, { toUserId });
-    }
-  };
-
-  const acceptInvite = (inviteId) => {
-    if (socket) {
-      socket.emit(EVENTS.CLIENT.LOBBY_INVITE_ACCEPT, { inviteId });
-      setInvitationsReceived(prev => prev.filter(inv => inv.inviteId !== inviteId));
-    }
-  };
-
-  const declineInvite = (inviteId) => {
-    if (socket) {
-      socket.emit(EVENTS.CLIENT.LOBBY_INVITE_DECLINE, { inviteId });
-      setInvitationsReceived(prev => prev.filter(inv => inv.inviteId !== inviteId));
-    }
-  };
+  const onlineUsers = useMemo(
+    () => allUsers.filter((u) => u.id !== user?.id),
+    [allUsers, user]
+  );
 
   return {
+    ...lobby,
     onlineUsers,
-    invitationsReceived,
-    sendInvite,
-    acceptInvite,
-    declineInvite,
-    errorToast,
-    setErrorToast
   };
 };

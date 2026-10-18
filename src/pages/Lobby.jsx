@@ -14,12 +14,21 @@ export const Lobby = () => {
   const {
     onlineUsers,
     invitationsReceived,
-    sendInvite,
+    invitedUserIds,
+    sendInviteTo,
     acceptInvite,
     declineInvite,
+    requestInvitations,
     errorToast,
     setErrorToast
   } = useLobby();
+
+  // Re-request the invitation snapshot on every lobby entry so a player who
+  // was invited while away (e.g. lingering on the Game page) never misses an
+  // invitation or shows a stale "Ya invitado" state.
+  useEffect(() => {
+    requestInvitations();
+  }, [requestInvitations]);
 
   useEffect(() => {
     if (errorToast) {
@@ -59,7 +68,7 @@ export const Lobby = () => {
             Ver Scoreboard
           </button>
         </div>
-        <OnlineUsersList users={onlineUsers} onInvite={sendInvite} />
+        <OnlineUsersList users={onlineUsers} onInvite={sendInviteTo} invitedUserIds={invitedUserIds} />
       </main>
 
       {/* Toast de error */}

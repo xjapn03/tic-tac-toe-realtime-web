@@ -70,6 +70,27 @@ describe('OnlineUsersList', () => {
     expect(onInvite).toHaveBeenCalledWith('cpu');
   });
 
+  it('muestra "Ya invitado" y deshabilita invitar para un jugador con invitación pendiente', () => {
+    // Arrange
+    const onInvite = vi.fn();
+    render(
+      <OnlineUsersList
+        users={[{ id: 'u2', username: 'idle', status: 'online' }]}
+        onInvite={onInvite}
+        invitedUserIds={new Set(['u2'])}
+      />
+    );
+
+    // Assert
+    const button = screen.getByRole('button', { name: 'Ya invitado' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', 'Invitación pendiente enviada');
+
+    // Act: clicking a disabled button must not invite.
+    fireEvent.click(button);
+    expect(onInvite).not.toHaveBeenCalled();
+  });
+
   it('muestra "En línea" y permite invitar a un jugador disponible', () => {
     // Arrange
     const onInvite = vi.fn();

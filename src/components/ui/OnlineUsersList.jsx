@@ -11,7 +11,7 @@ const STATUS_STYLE = {
   online: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
 };
 
-export const OnlineUsersList = ({ users, onInvite }) => {
+export const OnlineUsersList = ({ users, onInvite, invitedUserIds }) => {
   if (users.length === 0) {
     return <p className="text-slate-400 text-center py-4">No hay otros jugadores en línea.</p>;
   }
@@ -22,6 +22,9 @@ export const OnlineUsersList = ({ users, onInvite }) => {
         // The CPU is always available: ignore any status and never disable it.
         const isBot = Boolean(user.isBot);
         const inGame = !isBot && user.status === 'in_game';
+        // An already-invited player shows a disabled "Ya invitado" button; the
+        // CPU is never tracked this way (playing it cancels invitations).
+        const invited = !isBot && invitedUserIds?.has?.(user.id);
         const status = inGame ? 'in_game' : 'online';
 
         return (
@@ -44,11 +47,19 @@ export const OnlineUsersList = ({ users, onInvite }) => {
             </span>
             <Button
               variant={isBot ? 'bot' : 'primary'}
-              disabled={inGame}
-              title={isBot ? 'Jugar contra la CPU' : inGame ? 'El jugador está en una partida' : undefined}
+              disabled={inGame || invited}
+              title={
+                isBot
+                  ? 'Jugar contra la CPU'
+                  : invited
+                    ? 'Invitación pendiente enviada'
+                    : inGame
+                      ? 'El jugador está en una partida'
+                      : undefined
+              }
               onClick={() => onInvite(user.id)}
             >
-              {isBot ? 'Jugar' : 'Invitar'}
+              {isBot ? 'Jugar' : invited ? 'Ya invitado' : 'Invitar'}
             </Button>
           </li>
         );
