@@ -102,4 +102,22 @@ const IconArrowLeft = ({ className = 'h-5 w-5', ...props }) => (
   </svg>
 );
 
-export { IconTrophy, IconFrown, IconHandshake, IconLogOut, IconArrowLeft };
+const IconShield = ({ className = 'h-5 w-5', ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+    {...props}
+  >
+    <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+);
+
+export { IconTrophy, IconFrown, IconHandshake, IconLogOut, IconArrowLeft, IconShield };

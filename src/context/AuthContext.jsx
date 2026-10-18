@@ -2,6 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { apiCall } from '@/lib/api';
 import { AuthContext } from '@/context/contexts';
 
+/**
+ * Normalises the server's public user into the session shape, defaulting
+ * `isAdmin` to false so the UI never treats a missing flag as admin.
+ * @param {{id: string, username: string, isAdmin?: boolean}} user - The API user.
+ * @returns {{id: string, username: string, isAdmin: boolean}} The session user.
+ */
+const toSessionUser = (user) => ({
+  id: user.id,
+  username: user.username,
+  isAdmin: Boolean(user.isAdmin),
+});
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token') || null);
@@ -19,7 +31,7 @@ export const AuthProvider = ({ children }) => {
     apiCall('/auth/me')
       .then((data) => {
         if (!cancelled) {
-          setUser({ id: data.user.id, username: data.user.username });
+          setUser(toSessionUser(data.user));
         }
       })
       .catch(() => {
@@ -40,7 +52,7 @@ export const AuthProvider = ({ children }) => {
 
     setToken(data.token);
     localStorage.setItem('token', data.token);
-    setUser({ id: data.user.id, username: data.user.username });
+    setUser(toSessionUser(data.user));
   };
 
   const register = async (username, password) => {
@@ -51,7 +63,7 @@ export const AuthProvider = ({ children }) => {
 
     setToken(data.token);
     localStorage.setItem('token', data.token);
-    setUser({ id: data.user.id, username: data.user.username });
+    setUser(toSessionUser(data.user));
   };
 
   const logout = () => {
@@ -70,7 +82,7 @@ export const AuthProvider = ({ children }) => {
 
     setToken(data.token);
     localStorage.setItem('token', data.token);
-    setUser({ id: data.user.id, username: data.user.username });
+    setUser(toSessionUser(data.user));
     return data.user;
   };
 

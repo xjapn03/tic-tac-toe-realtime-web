@@ -4,6 +4,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { SocketProvider } from '@/context/SocketContext';
 import { LobbyProvider } from '@/context/LobbyContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { AdminRoute } from '@/components/AdminRoute';
 import { Home } from '@/pages/Home';
 import { Login } from '@/pages/Login';
 import { Register } from '@/pages/Register';
@@ -11,6 +12,7 @@ import { Lobby } from '@/pages/Lobby';
 import { Game } from '@/pages/Game';
 import { Scoreboard } from '@/pages/Scoreboard';
 import { Profile } from '@/pages/Profile';
+import { Admin } from '@/pages/Admin';
 
 function App() {
   return (
@@ -52,6 +54,14 @@ function App() {
                   <ProtectedRoute>
                     <Profile />
                   </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <AdminRoute>
+                    <Admin />
+                  </AdminRoute>
                 }
               />
             </Routes>
