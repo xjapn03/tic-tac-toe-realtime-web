@@ -64,14 +64,17 @@ flowchart TD
         Login["Login.jsx"]
         Register["Register.jsx"]
         Lobby["Lobby.jsx\n(Usuarios e Invitaciones)"]
-        Game["Game.jsx\nPENDIENTE"]
+        Game["Game.jsx\n(Tablero + vs CPU)"]
+        Scoreboard["Scoreboard.jsx\n(Ranking)"]
+        Admin["Admin.jsx\n(Panel admin)"]
     end
     
     subgraph Hooks ["Hooks Personalizados"]
         useAuth["useAuth"]
         useSocket["useSocket"]
         useLobby["useLobby"]
-        useGame["useGameSocket\nPENDIENTE"]
+        useGame["useGameSocket"]
+        useAdmin["useAdminMetrics"]
     end
     
     App --> AuthCtx
@@ -84,6 +87,8 @@ flowchart TD
     Lobby --> useSocket
     
     Game -.-> useGame
+    Game -.-> useSocket
+    Admin --> useAdmin
 ```
 
 *Este diagrama muestra la estructura de componentes. El punto de entrada `App` envuelve la aplicación en los contextos de Autenticación y WebSockets, proveyendo un estado global reactivo a las páginas y custom hooks.*
@@ -105,7 +110,10 @@ flowchart TD
     
     Priv --> Root["/ (Redirige a /lobby)"]
     Priv --> Lobby["/lobby"]
-    Priv --> Game["/game/:gameId (PENDIENTE)"]
+    Priv --> Game["/game/:gameId"]
+    Priv --> Scoreboard["/scoreboard"]
+    Priv --> Profile["/profile"]
+    Priv --> Admin["/admin (solo admin)"]
 ```
 
 *Aquí visualizamos el sistema de enrutamiento. Las rutas protegidas requieren de un JWT válido en el `AuthContext` (verificado por el wrapper `ProtectedRoute`); de lo contrario, el usuario es redirigido al `/login`.*
@@ -192,22 +200,24 @@ sequenceDiagram
 
 *Aquí podemos observar la lógica reactiva del Lobby: los usuarios ven el estado en tiempo real (users:online) y el backend actúa como broker (intermediario) para cursar invitaciones, su aceptación, declive y expiración.*
 
-### Juego (PENDIENTE)
+### Juego
 
 ```mermaid
 sequenceDiagram
     participant P1 as Jugador X
-    participant P2 as Jugador O
+    participant P2 as Jugador O / CPU
     participant BE as Backend (Authority)
 
-    Note over P1, BE: ESTA FUNCIONALIDAD AÚN NO ESTÁ IMPLEMENTADA
     P1->>BE: game:move { gameId, position }
-    BE->>BE: Valida movimiento y turno
-    BE-->>P1: game:state { ... }
-    BE-->>P2: game:state { ... }
+    BE->>BE: Valida movimiento y turno (TicTacToeEngine)
+    BE-->>P1: game:state { board, currentTurn }
+    BE-->>P2: game:state { board, currentTurn }
+    Note over P2,BE: Si es turno del CPU, el servidor agenda su jugada
+    BE-->>P1: game:over { result, winner }
+    BE-->>P2: game:over { result, winner }
 ```
 
-*Este es el flujo prospectivo del tablero (Game). Demuestra el paradigma "Server is the Authority", en el que los clientes simplemente reportan su movida y aguardan al estado final calculado por el backend.*
+*Flujo real del tablero (implementado). Demuestra el paradigma "Server is the Authority": los clientes solo reportan su jugada y esperan el estado calculado por el backend. El CPU juega como un `playerO` más, movido por el servidor (opcional #11 / T-17).*
 
 ## Diagrama de Estados (SocketContext)
 
@@ -236,17 +246,25 @@ stateDiagram-v2
 | `lobby:invite` | `{ toUserId }` | Envía una invitación. |
 | `lobby:invite:accept` | `{ inviteId }` | Acepta una invitación pendiente. |
 | `lobby:invite:decline` | `{ inviteId }` | Rechaza una invitación. |
-| `game:move` | `{ gameId, position }` | *(PENDIENTE)* Envía una jugada. |
-| `game:leave` | `{ gameId }` | *(PENDIENTE)* Abandona la partida. |
+| `lobby:invitations:request` | `{}` | Pide el estado actual de invitaciones (entrantes/salientes). |
+| `game:move` | `{ gameId, position }` | Envía una jugada (0–8). |
+| `game:leave` | `{ gameId }` | Abandona la partida (forfeit). |
+| `game:rejoin` | `{ gameId }` | Se reincorpora a una partida en curso. |
+| `admin:subscribe` | `{}` | (solo admin) Se suscribe al flujo `admin:metrics`. |
+| `admin:unsubscribe` | `{}` | (solo admin) Cancela la suscripción. |
 
 | Evento (Servidor → Cliente) | Payload | Descripción |
 | :--- | :--- | :--- |
-| `users:online` | `{ users: [{ id, username }] }` | Lista de usuarios conectados. |
+| `users:online` | `{ users: [{ id, username, status, isBot? }] }` | Usuarios conectados (el CPU primero con `isBot: true`). |
 | `lobby:invite:received` | `{ inviteId, fromUserId, fromUsername }` | Invitación recibida. |
+| `lobby:invite:sent` | `{ inviteId, toUsername }` | Confirmación de invitación enviada. |
 | `lobby:invite:declined` | `{ inviteId, toUsername }` | Invitación rechazada. |
 | `lobby:invite:expired` | `{ inviteId }` | Invitación caducada. |
+| `lobby:invitations` | `{ incoming: [...], outgoing: [...] }` | Estado de invitaciones tras `lobby:invitations:request`. |
 | `game:started` | `{ gameId, playerX, playerO }` | Partida iniciada. |
-| `game:state` | `{ board, currentTurn, winner }` | *(PENDIENTE)* Estado del tablero. |
+| `game:state` | `{ gameId, board, currentTurn }` | Estado del tablero. |
+| `game:over` | `{ gameId, result, winner }` | Fin de partida (`X_WIN` / `O_WIN` / `DRAW` / `ABANDON`). |
+| `admin:metrics` | `{ generatedAt, users, games, connections, events, errors }` | Snapshot de métricas (solo admin). |
 | `error:event` | `{ code, message }` | Error de validación. |
 
 ### Códigos de Error (`errorMessages.js`)
@@ -255,9 +273,12 @@ Se mapean los `ERROR_CODES` a español para la UI:
 
 *   `UNAUTHORIZED`: No autorizado.
 *   `USER_OFFLINE`: El usuario está desconectado.
-*   `USER_BUSY`: El usuario está ocupado en otra partida.
+*   `USER_IN_GAME`: El usuario está ocupado en otra partida.
 *   `INVITE_NOT_FOUND`: Invitación no encontrada.
 *   `INVITE_EXPIRED`: La invitación ha expirado.
+*   `INVITE_NOT_HEAD`: Hay otra invitación por delante en la cola.
+*   `INVITE_DUPLICATE`: Ya existe una invitación hacia ese usuario.
+*   `GAME_NOT_FOUND` / `NOT_A_PLAYER` / `NOT_YOUR_TURN` / `INVALID_MOVE` / `GAME_FINISHED`: errores del flujo de juego.
 
 ## Estructura de Carpetas
 
@@ -269,13 +290,13 @@ Se mapean los `ERROR_CODES` a español para la UI:
 ├── package.json           # Dependencias y scripts
 ├── src/
 │   ├── App.jsx            # Componente raíz con React Router
-│   ├── components/        # Componentes UI (Button, Input, Modals)
+│   ├── components/        # UI (Button, Input, Board, Modals) + ProtectedRoute/AdminRoute
 │   ├── constants/         # events.js (Contrato copiado del backend)
-│   ├── context/           # AuthContext y SocketContext
-│   ├── hooks/             # useLobby, useAuth
-│   ├── lib/               # api.js (axios wrapper), socket.js, errorMessages.js
+│   ├── context/           # AuthContext, SocketContext, LobbyContext
+│   ├── hooks/             # useAuth, useSocket, useLobby, useGameSocket, useAdminMetrics
+│   ├── lib/               # api.js (fetch wrapper), socket.js, errorMessages.js
 │   ├── main.jsx           # ReactDOM render
-│   └── pages/             # Login, Register, Lobby (Game pendiente)
+│   └── pages/             # Home, Login, Register, Lobby, Game, Scoreboard, Profile, Admin
 └── tests/                 # Pruebas unitarias con Vitest (TDD)
 ```
 
@@ -299,13 +320,16 @@ Se mapean los `ERROR_CODES` a español para la UI:
 
 ## Estrategia de Testing
 
-El proyecto utiliza **Vitest + jsdom**, aplicando estrictamente el patrón **AAA (Arrange, Act, Assert)** para pruebas guiadas por TDD.
+El proyecto utiliza **Vitest + jsdom**, aplicando estrictamente el patrón **AAA (Arrange, Act, Assert)** para pruebas guiadas por TDD. Actualmente: **12 archivos / 57 tests** pasando (`npm test`).
 
-*   **`lib/api.test.js`**: Cobertura de inyección de JWT y manejo de fallos en llamadas REST mockeando `fetch`.
-*   **`context/SocketContext.test.jsx`**: Cobertura de conexión, desconexión por `UNAUTHORIZED` y almacenamiento de usuarios mockeando el socket.
-*   **`hooks/useLobby.test.jsx`**: Cobertura de filtrado de listas y manejo del ciclo de vida de invitaciones simulando eventos WS.
+*   **`tests/unit/lib/api.test.js`**: inyección de JWT y manejo de fallos en llamadas REST mockeando `fetch`.
+*   **`tests/unit/context/SocketContext.test.jsx`**: conexión, desconexión por `UNAUTHORIZED` y almacenamiento de usuarios mockeando el socket.
+*   **`tests/unit/hooks/useLobby.test.jsx`** y **`useGameSocket.test.jsx`**: filtrado de listas, ciclo de vida de invitaciones y del socket de juego.
+*   **`tests/unit/hooks/useAdminMetrics.test.jsx`**: suscripción `admin:subscribe` y consumo de `admin:metrics`.
+*   **`tests/unit/pages/Admin.test.jsx`** y **`tests/unit/components/AdminRoute.test.jsx`**: render del panel y control de acceso (solo admin → `/admin`).
+*   **`Scoreboard.test.jsx`**, **`OnlineUsersList.test.jsx`**, **`AuthContext*.test.jsx`**, **`errorMessages.test.js`**: ranking, presencia, auth y mapeo de errores.
 
-> **Importante:** Actualmente las pantallas (`Lobby.jsx`, `Login.jsx`) y componentes UI puros carecen de pruebas de integración. La filosofía priorizó probar la capa de lógica (Hooks y Contextos).
+> **Importante:** la cobertura se concentra en la capa de lógica (hooks y contextos) y en las páginas clave (juego, scoreboard, admin); los componentes UI puros se validan de forma indirecta.
 
 ## Cómo Levantar el Proyecto
 
@@ -392,10 +416,12 @@ gitGraph
 *   [x] Formularios de Login y Registro (integrados con REST)
 *   [x] Configuración de WebSockets (`SocketContext` y `createSocket`)
 *   [x] Flujo de Invitaciones y Lobby (hook `useLobby`)
+*   [x] Interfaz del Juego (`Game.jsx`) + hook `useGameSocket` (T-09)
+*   [x] Vista de Scoreboard (`/scoreboard`) (T-11B)
+*   [x] Modo "jugar contra CPU" (opcional #11 / T-17)
+*   [x] Panel de administración (`/admin` + `useAdminMetrics`, opcional #13 / T-18)
 *   [x] Pipeline CI/CD en GitLab (lint → test → build → publish) e imagen Docker Multi-Stage (Nginx)
-*   [ ] Interfaz del Juego (`Game.jsx`) PENDIENTE (T-09)
-*   [ ] Integración del hook `useGameSocket` PENDIENTE (T-09)
-*   [ ] Vista de Scoreboard (`/scoreboard`) PENDIENTE (T-11B)
+*   [ ] Pruebas E2E multijugador con dos navegadores (T-13)
 
 ### Despliegue
 
@@ -403,9 +429,9 @@ gitGraph
 
 ### Limitaciones Conocidas / Deuda Técnica
 
-*   **Backend con stubs**: el backend aún tiene **13 `Not implemented`** (handlers de presencia/lobby/juego y servicios asociados, T-06/T-07/T-08). Por eso la UI **conecta** por WebSocket pero **no recibe** `users:online`, invitaciones ni puede jugar todavía.
-*   **Deuda frontend (T-03)**: resuelta — hooks/contextos extraídos y filtro de usuarios por `id` (MR `!15`).
-*   **`Game.jsx`** es un placeholder hasta que exista T-09.
+*   **Sin cobertura E2E**: no hay pruebas end-to-end con dos navegadores reales (T-13).
+*   **JWT en `localStorage`**: decisión consciente del MVP (expuesta a XSS); la alternativa ideal sería una cookie `httpOnly` (ver "Modelo de Seguridad del Cliente").
+*   **Evidencia Wireshark**: la guía y los filtros están listos, pero falta versionar las capturas (`.pcap`) y el reporte (T-14).
 
 ## Licencia y Equipo
 
