@@ -12,6 +12,8 @@ export const EVENTS = Object.freeze({
     GAME_MOVE: 'game:move',
     GAME_LEAVE: 'game:leave',
     GAME_REJOIN: 'game:rejoin',
+    ADMIN_SUBSCRIBE: 'admin:subscribe',
+    ADMIN_UNSUBSCRIBE: 'admin:unsubscribe',
   },
   SERVER: {
     USERS_ONLINE: 'users:online',
@@ -23,6 +25,7 @@ export const EVENTS = Object.freeze({
     GAME_STARTED: 'game:started',
     GAME_STATE: 'game:state',
     GAME_OVER: 'game:over',
+    ADMIN_METRICS: 'admin:metrics',
     ERROR: 'error:event',
   },
 });
@@ -90,7 +93,7 @@ export const LOBBY_ERROR_CODES = new Set([
 
 /**
  * @typedef {object} UsersOnlinePayload
- * @property {Array<{id: string, username: string, status: 'online'|'in_game'}>} users - List of currently online users and their presence status.
+ * @property {Array<{id: string, username: string, status: 'online'|'in_game', isBot?: boolean}>} users - List of currently online users and their presence status. The CPU is always first with `isBot: true`.
  */
 
 /**
@@ -112,4 +115,14 @@ export const LOBBY_ERROR_CODES = new Set([
  * @property {string} gameId - ID of the game.
  * @property {string} result - 'X_WIN', 'O_WIN', 'DRAW' or 'ABANDON'.
  * @property {string|null} winner - Username of the winner, or null if draw.
+ */
+
+/**
+ * @typedef {object} AdminMetricsPayload
+ * @property {number} generatedAt - Epoch ms when the snapshot was built.
+ * @property {{online: number, inGame: number, bots: number, list: Array<{id: string, username: string, status: 'online'|'in_game', isBot?: boolean}>}} users - Presence summary. `online`/`inGame` count humans only; the CPU is in `list` with `isBot: true`.
+ * @property {{active: number, list: Array<{id: string, playerX: object, playerO: object, startedAt: string|Date, isBot: boolean}>}} games - Active games summary.
+ * @property {{current: number, total: number}} connections - Open sockets vs cumulative connections.
+ * @property {{total: number, perMinute: number}} events - Cumulative events and the current per-minute rate.
+ * @property {{total: number, recent: Array<{at: number, source: 'rest'|'socket', status: number|null, code: string|null, method: string|null, url: string|null, message: string|null}>}} errors - Error summary; never contains sensitive data.
  */
