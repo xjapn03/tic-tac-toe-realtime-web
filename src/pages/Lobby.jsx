@@ -6,7 +6,7 @@ import { ConnectionBadge } from '@/components/ui/ConnectionBadge';
 import { OnlineUsersList } from '@/components/ui/OnlineUsersList';
 import { InvitationModal } from '@/components/ui/InvitationModal';
 import { Button } from '@/components/ui/Button';
-import { IconTrophy, IconLogOut } from '@/components/ui/Icons';
+import { IconTrophy, IconLogOut, IconShield } from '@/components/ui/Icons';
 
 export const Lobby = () => {
   const { user, logout } = useAuth();
@@ -47,6 +47,12 @@ export const Lobby = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <ConnectionBadge />
+          {user?.isAdmin && (
+            <Button variant="secondary" className="flex items-center gap-2" onClick={() => navigate('/admin')}>
+              <IconShield className="h-4 w-4" />
+              Panel admin
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => navigate('/profile')}>Mi perfil</Button>
           <Button variant="danger" className="flex items-center gap-2" onClick={logout}>
             <IconLogOut className="h-4 w-4" />
